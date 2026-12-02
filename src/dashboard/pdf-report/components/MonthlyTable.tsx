@@ -119,7 +119,7 @@ export function MonthlyTable({
         <Text style={styles.headerCellMonth}>Mês</Text>
         <Text style={styles.headerCell}>Peso kg</Text>
         <Text style={styles.headerCell}>Água L</Text>
-        <Text style={styles.headerCell}>Energia MWh</Text>
+        <Text style={styles.headerCell}>Energia kWh</Text>
         <Text style={styles.headerCell}>Petróleo L</Text>
         <Text style={styles.headerCell}>Árvores</Text>
       </View>
@@ -130,24 +130,24 @@ export function MonthlyTable({
 
         return (
           <View key={`${item.month}-${index}`} style={rowStyle}>
-            <Text style={styles.cellMonth}>{item.month}</Text>
+            <Text style={styles.cellMonth}>{`${item.month.slice(5)}/${item.month.slice(0, 4)}`}</Text>
 
             <Text style={styles.cell}>{formatNumber(item.totalWeight)}</Text>
 
             <Text style={styles.cell}>
-              {formatNumber(waterByMonth[index]?.totalLitros ?? 0)}
+              {formatNumber(waterByMonth.find((row) => row.month === item.month)?.totalLitros ?? 0)}
             </Text>
 
             <Text style={styles.cell}>
-              {formatNumber(energyByMonth[index]?.mwh ?? 0)}
+              {formatNumber(energyByMonth.find((row) => row.month === item.month)?.kwh ?? 0)}
             </Text>
 
             <Text style={styles.cell}>
-              {formatNumber(oilBymonth[index]?.litros ?? 0)}
+              {formatNumber(oilBymonth.find((row) => row.month === item.month)?.litros ?? 0)}
             </Text>
 
             <Text style={styles.cell}>
-              {formatNumber(treeByMonth[index]?.value ?? 0)}
+              {formatNumber(treeByMonth.find((row) => row.month === item.month)?.value ?? 0)}
             </Text>
           </View>
         );

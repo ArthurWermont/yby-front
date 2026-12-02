@@ -19,6 +19,16 @@ export function StoryMiniCard({
   accent = storyColors.forest700,
   valueSize,
 }: StoryMiniCardProps) {
+  // Os cards escuros da capa têm três colunas; os claros têm duas.
+  const availableWidth =
+    (dark ? 210 : 355) - (unit ? 10 + unit.length * 11 : 0);
+  const fittedValueSize = Math.min(
+    valueSize ?? (dark ? 48 : 54),
+    Math.floor(
+      Math.max(80, availableWidth) / (Math.max(1, value.length) * 0.6),
+    ),
+  );
+
   return (
     <div
       style={{
@@ -58,7 +68,7 @@ export function StoryMiniCard({
         <span
           style={{
             fontFamily: storyFonts.serif,
-            fontSize: valueSize ?? (dark ? 48 : 54),
+            fontSize: fittedValueSize,
             fontWeight: 700,
             lineHeight: 0.95,
             color: dark ? storyColors.beige50 : storyColors.brown900,

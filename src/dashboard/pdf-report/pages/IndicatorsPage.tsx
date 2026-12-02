@@ -1,19 +1,10 @@
 import { Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
-import type {
-  EnergyDataType,
-  IByWaste,
-  OilDataType,
-  TreeDataType,
-  WaterDataType,
-  WeightDataType,
-} from "../../../api/dashboard";
-
 import { MetricCard } from "../components/MetricCard";
 import { ReportFooter } from "../components/ReportFooter";
 import { ReportHeader } from "../components/ReportHeader";
 import { SectionTitle } from "../components/SectionTitle";
-import { colors, spacing } from "../tokens";
+import { colors } from "../tokens";
 import {
   formatCurrency,
   formatNumber,
@@ -109,7 +100,7 @@ export function IndicatorsPage({
   energySummary,
   oilSummary,
   treeSummary,
-  landFillSpaceSummary,
+  equivalentVolumeSummary,
   cO2Summary,
   cO2SummaryValue,
   recoveredValueSummary,
@@ -145,7 +136,7 @@ export function IndicatorsPage({
               value={formatNumber(weightSummary)}
               unit="kg"
               accent={colors.forest700}
-              caption="Total de resíduos recuperados e desviados do aterro."
+              caption="Total de resíduos coletados no período."
             />
           </View>
 
@@ -163,11 +154,11 @@ export function IndicatorsPage({
           <View style={styles.featureCard}>
             <MetricCard
               featured
-              label="CO2e evitado"
+              label="CO2e evitado estimado"
               value={formatNumber(cO2Summary)}
               unit="kg CO2e"
               accent={colors.forest500}
-              caption="Emissões de gases de efeito estufa evitadas."
+              caption="Estimativa conforme os fatores e premissas da YBY."
             />
           </View>
 
@@ -192,27 +183,27 @@ export function IndicatorsPage({
         <View style={styles.secondaryGrid}>
           <View style={styles.secondaryCard}>
             <MetricCard
-              label="Energia economizada"
+              label="Energia de produção equivalente"
               value={formatNumber(energySummary)}
-              unit="MWh"
-              caption="Energia preservada pela reciclagem."
+              unit="kWh"
+              caption="Energia de produção de referência dos materiais."
             />
           </View>
 
           <View style={styles.secondaryCard}>
             <MetricCard
-              label="Petróleo economizado"
+              label="Petróleo — estimativa"
               value={formatNumber(oilSummary)}
               unit="litros"
-              caption="Recurso fóssil economizado no período."
+              caption="Estimativa conforme os coeficientes da Soteg."
             />
           </View>
 
           <View style={styles.secondaryCard}>
             <MetricCard
-              label="Valor climático estimado"
+              label="Valor climático de referência"
               value={formatCurrency(cO2SummaryValue)}
-              caption="Estimativa associada ao CO2e evitado."
+              caption="Valoração das emissões de referência pelo custo social do carbono."
             />
           </View>
 
@@ -220,23 +211,23 @@ export function IndicatorsPage({
             <MetricCard
               label="Benefício socioambiental"
               value={formatCurrency(recoveredValueSummary)}
-              caption="Valor socioambiental estimado."
+              caption="Estimativa de benefício social, não receita financeira."
             />
           </View>
 
           <View style={styles.secondaryCard}>
             <MetricCard
-              label="Espaço em aterro"
-              value={formatNumber(landFillSpaceSummary)}
+              label="Volume equivalente de resíduos"
+              value={formatNumber(equivalentVolumeSummary, 4)}
               unit="m³"
-              caption="Espaço poupado em aterro sanitário."
+              caption="Volume estimado dos resíduos soltos, não de aterro compactado."
             />
           </View>
 
           <View style={styles.secondaryCard}>
             <MetricCard
               label="Tipos de resíduos"
-              value={`${dataResiduos.length}`}
+              value={`${dataResiduos.filter((item) => item.value > 0).length}`}
               unit="tipos"
               caption="Categorias identificadas no período."
             />

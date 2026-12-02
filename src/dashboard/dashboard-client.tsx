@@ -1,12 +1,5 @@
-import {
-  Box,
-  Button,
-  CircularProgress,
-  Divider,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Divider, Typography } from "@mui/material";
 import { PDFDownloadLink } from "@react-pdf/renderer";
-import { useState } from "react";
 import { styled as styledComponents } from "styled-components";
 import ByWaste from "./byWaste";
 import { useDashboardContext } from "./context";
@@ -18,8 +11,8 @@ import DashboardPDF from "./pdf";
 import TreeOilBoxes from "./TreeOilBoxes";
 import BoxesWaterEnergy from "./WaterEnergyBoxes";
 import { ExportStoriesButton } from "./instagram-report/ExportStoriesButton";
+import { isDashboardReportReady } from "./indicator-utils";
 
-// Estilizações
 const StyledContainer = styledComponents.div`
   display: flex;
   flex-direction: column;
@@ -32,8 +25,7 @@ const StyledCenterContainer = styledComponents.div`
   padding: 50px 40px 0;
 `;
 
-export default function DashAdmin() {
-  const [loading, setLoading] = useState(false);
+export default function DashClient() {
   const {
     report,
     mode,
@@ -43,60 +35,34 @@ export default function DashAdmin() {
     selectedPevNames,
     waste,
     wasteName,
+    canFetch,
   } = useDashboardContext();
 
-  // const isReportReady =
-  //   !!startDate &&
-  //   !!endDate &&
-  //   // se pevId for obrigatório, inclua: !!pevId &&
-  //   Array.isArray(report.weightByMonth) &&
-  //   Array.isArray(report.waterByMonth) &&
-  //   Array.isArray(report.energyByMonth) &&
-  //   Array.isArray(report.oilBymonth) &&
-  //   Array.isArray(report.treeByMonth) &&
-  //   typeof report.weightSummary === "number" &&
-  //   typeof report.waterSummary === "number" &&
-  //   typeof report.energySummary === "number" &&
-  //   typeof report.oilSummary === "number" &&
-  //   typeof report.treeSummary === "number";
+  const isReportReady = canFetch && isDashboardReportReady(report);
 
   return (
     <StyledContainer>
       <StyledCenterContainer>
-        {loading ? (
-          <Box
-            display="flex"
-            flexDirection="column"
-            justifyContent="center"
-            alignItems="center"
-            minHeight="300px"
-            gap={2}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <Typography
+            style={{
+              fontSize: "32px",
+              fontWeight: "600",
+              color: "#4B3838",
+            }}
           >
-            <CircularProgress size={48} thickness={4} color="success" />
-            <Typography variant="body1" color="textSecondary">
-              Carregando dados do Dashboard...
-            </Typography>
-          </Box>
-        ) : (
-          <>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <Typography
-                style={{
-                  fontSize: "32px",
-                  fontWeight: "600",
-                  color: "#4B3838",
-                }}
-              >
-                Dashboard
-              </Typography>
+            Dashboard
+          </Typography>
 
-              <Box display="flex" gap={1.5} alignItems="center">
+          <Box display="flex" gap={1.5} alignItems="center">
+            {isReportReady ? (
+              <>
                 <ExportStoriesButton
                   mode={mode}
                   startDate={startDate}
@@ -145,52 +111,63 @@ export default function DashAdmin() {
                     </Button>
                   )}
                 </PDFDownloadLink>
-              </Box>
-            </div>
-            <Divider style={{ marginTop: 8, marginBottom: 24 }} />
-
-            <Filters />
-            <Box
-              sx={{
-                display: "flex",
-                gap: 1.8,
-                justifyContent: "flex-start",
-                flexWrap: "wrap",
-                marginTop: 2,
-              }}
-            >
-              <BoxesWaterEnergy />
-            </Box>
-
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 3,
-                marginTop: 4,
-                marginBottom: 4,
-              }}
-            >
-              {/* Coleta em peso (linha) */}
-              <LineGraph />
-              {/* Gráfico de Pizza + Economia */}
-              <Box
+              </>
+            ) : (
+              <Button
+                variant="contained"
+                disabled
                 sx={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 2,
+                  textTransform: "none",
+                  fontWeight: 600,
+                  height: 44,
+                  borderRadius: "8px",
                 }}
               >
-                <ByWaste />
-                <TreeOilBoxes />
-              </Box>
-              {/* Economia de Agua */}
-              <LineGraphWater />
-              {/* Economia de Energia */}
-              <LineGraphEnergy />
-            </Box>
-          </>
-        )}
+                {canFetch ? "Aguardando indicadores válidos..." : "Selecione filtros válidos"}
+              </Button>
+            )}
+          </Box>
+        </div>
+        <Divider style={{ marginTop: 8, marginBottom: 24 }} />
+
+        <Filters />
+
+        {/* Os componentes precisam permanecer montados para consultar a API. */}
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1.8,
+            justifyContent: "flex-start",
+            flexWrap: "wrap",
+            marginTop: 2,
+          }}
+        >
+          <BoxesWaterEnergy />
+        </Box>
+
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: 3,
+            marginTop: 4,
+            marginBottom: 4,
+          }}
+        >
+          <LineGraph />
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 2,
+            }}
+          >
+            <ByWaste />
+            <TreeOilBoxes />
+          </Box>
+          <LineGraphWater />
+          <LineGraphEnergy />
+        </Box>
       </StyledCenterContainer>
     </StyledContainer>
   );

@@ -1,18 +1,8 @@
 import { Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
-import type {
-  EnergyDataType,
-  IByWaste,
-  OilDataType,
-  TreeDataType,
-  WaterDataType,
-  WeightDataType,
-} from "../../../api/dashboard";
-
 import { HeroMetric } from "../components/HeroMetric";
 import { colors, spacing } from "../tokens";
 import {
-  formatCompactNumber,
   formatNumber,
   formatPeriod,
   getContextLabel,
@@ -207,7 +197,7 @@ export function CoverPage({
           label="Resíduos coletados no período"
           value={formatNumber(weightSummary)}
           unit="kg"
-          caption="Material recuperado e desviado do aterro sanitário por meio das coletas realizadas com a YBY Soluções Sustentáveis."
+          caption="Resíduos registrados nas coletas realizadas com a YBY Soluções Sustentáveis."
         />
       </View>
 
@@ -215,13 +205,13 @@ export function CoverPage({
         <View style={styles.chip}>
           <Text style={styles.chipLabel}>Água economizada</Text>
           <Text style={styles.chipValue}>
-            {formatCompactNumber(waterSummary)}
+            {formatNumber(waterSummary)}
           </Text>
           <Text style={styles.chipUnit}>litros</Text>
         </View>
 
         <View style={styles.chip}>
-          <Text style={styles.chipLabel}>CO2e evitado</Text>
+          <Text style={styles.chipLabel}>CO2e evitado estimado</Text>
           <Text style={styles.chipValue}>{formatNumber(cO2Summary)}</Text>
           <Text style={styles.chipUnit}>kg CO2e</Text>
         </View>

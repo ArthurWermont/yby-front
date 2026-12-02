@@ -2,21 +2,24 @@ import { format } from "date-fns";
 
 // formatNumber(40341.31)
 // 40.341,31
-export const formatNumber = (value?: number) => {
-  return (value ?? 0).toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+export const formatNumber = (value?: number, decimals = 2) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "—";
+  return value.toLocaleString("pt-BR", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   });
 };
 
 export const formatInteger = (value?: number) => {
-  return Math.round(value ?? 0).toLocaleString("pt-BR");
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "—";
+  return Math.round(value).toLocaleString("pt-BR");
 };
 
 // formatCurrency(3123.27)
 // R$ 3.123,27
 export const formatCurrency = (value?: number) => {
-  return (value ?? 0).toLocaleString("pt-BR", {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "—";
+  return value.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
     minimumFractionDigits: 2,
@@ -27,7 +30,8 @@ export const formatCurrency = (value?: number) => {
 // formatCompactNumber(21250065)
 // 21,25 mi
 export const formatCompactNumber = (value?: number) => {
-  const number = value ?? 0;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "—";
+  const number = value;
 
   if (number >= 1_000_000) {
     return `${(number / 1_000_000).toLocaleString("pt-BR", {

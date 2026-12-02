@@ -24,7 +24,7 @@ export type DashboardReportPdfProps = {
 
   weightSummary?: number;
   waterSummary?: number;
-  landFillSpaceSummary?: number;
+  equivalentVolumeSummary?: number;
   cO2Summary?: number;
   cO2SummaryValue?: number;
   recoveredValueSummary?: number;

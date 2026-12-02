@@ -133,7 +133,7 @@ export function BreakdownPage({
   energySummary,
   oilSummary,
   treeSummary,
-  landFillSpaceSummary,
+  equivalentVolumeSummary,
   cO2Summary,
   cO2SummaryValue,
   recoveredValueSummary,
@@ -182,17 +182,17 @@ export function BreakdownPage({
             />
 
             <SummaryRow
-              label="Energia economizada"
-              value={`${formatNumber(energySummary)} MWh`}
+              label="Energia de produção equivalente"
+              value={`${formatNumber(energySummary)} kWh`}
             />
 
             <SummaryRow
-              label="CO2e evitado"
+              label="CO2e evitado estimado"
               value={`${formatNumber(cO2Summary)} kg CO2e`}
             />
 
             <SummaryRow
-              label="Petróleo economizado"
+              label="Petróleo — estimativa"
               value={`${formatNumber(oilSummary)} L`}
             />
 
@@ -202,12 +202,12 @@ export function BreakdownPage({
             />
 
             <SummaryRow
-              label="Espaço poupado em aterro"
-              value={`${formatNumber(landFillSpaceSummary)} m³`}
+              label="Volume equivalente de resíduos"
+              value={`${formatNumber(equivalentVolumeSummary, 4)} m³`}
             />
 
             <SummaryRow
-              label="Valor climático estimado"
+              label="Valor climático de referência"
               value={formatCurrency(cO2SummaryValue)}
             />
 

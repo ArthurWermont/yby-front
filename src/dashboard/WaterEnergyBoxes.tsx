@@ -6,7 +6,7 @@ import {
 } from "@mui/icons-material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
-import { type FC, memo, useEffect, useState } from "react";
+import { type FC, memo, useEffect } from "react";
 import {
   getDashboardSummaryCO2,
   getDashboardSummaryEnergy,
@@ -14,71 +14,106 @@ import {
 } from "../api/dashboard";
 import { useDashboardContext } from "./context";
 
-const BoxesWaterEnergy: FC = (props) => {
+import { formatIndicator, readIndicator } from "./indicator-utils";
+
+const BoxesWaterEnergy: FC = () => {
   const {
     startDate,
     endDate,
     selectedPevs,
     waste: wasteId,
+    canFetch,
+    report,
     setReport,
   } = useDashboardContext();
-  const [summaryWater, setSummaryWater] = useState<any>(0);
-  const [summaryEnergy, setSummaryEnergy] = useState<any>(0);
-  const [summaryCO2, setSummaryCO2] = useState<any>(0);
-  const [summaryCO2Value, setSummaryCO2Value] = useState<any>(0);
+
+  const summaryWater = report.waterSummary;
+  const summaryEnergy = report.energySummary;
+  const summaryCO2 = report.cO2Summary;
+  const summaryCO2Value = report.cO2SummaryValue;
 
   const pevKey = selectedPevs.join("|");
 
   useEffect(() => {
-    const fetchSummaryWater = async () => {
-      const response = await getDashboardSummaryWater({
-        start: startDate,
-        end: endDate,
-        pevId: selectedPevs,
-        wasteId,
-      });
+    if (!canFetch) return;
 
-      setSummaryWater(response.data.totalWater);
-      setReport({ waterSummary: response.data.totalWater });
+    let active = true;
+
+    const params = {
+      start: startDate,
+      end: endDate,
+      pevId: selectedPevs,
+      wasteId,
+    };
+
+    const fetchSummaryWater = async () => {
+      try {
+        const { data } = await getDashboardSummaryWater(params);
+
+        if (!active) return;
+
+        setReport({
+          waterSummary: readIndicator(data.totalWater, "totalWater"),
+        });
+      } catch (error) {
+        if (active) {
+          console.error("Erro ao consultar água:", error);
+        }
+      }
     };
 
     const fetchSummaryEnergy = async () => {
-      const response = await getDashboardSummaryEnergy({
-        start: startDate,
-        end: endDate,
-        pevId: selectedPevs,
-        wasteId,
-      });
+      try {
+        const { data } = await getDashboardSummaryEnergy(params);
 
-      setSummaryEnergy(response.data.totalEnergy);
-      setReport({ energySummary: response.data.totalEnergy });
+        if (!active) return;
+
+        if (data.unit !== "kWh") {
+          throw new Error("Unidade de energia incompatível.");
+        }
+
+        setReport({
+          energySummary: readIndicator(data.totalEnergy, "totalEnergy"),
+        });
+      } catch (error) {
+        if (active) {
+          console.error("Erro ao consultar energia:", error);
+        }
+      }
     };
 
     const fetchSummaryCO2 = async () => {
-      const response = await getDashboardSummaryCO2({
-        start: startDate,
-        end: endDate,
-        pevId: selectedPevs,
-        wasteId,
-      });
+      try {
+        const { data } = await getDashboardSummaryCO2(params);
 
-      setSummaryCO2(response.data.totalCO2);
-      setSummaryCO2Value(response.data.monetaryValue);
-      setReport({ cO2Summary: response.data.totalCO2 });
-      setReport({ cO2SummaryValue: response.data.monetaryValue });
+        if (!active) return;
+
+        setReport({
+          cO2Summary: readIndicator(data.totalCO2, "totalCO2"),
+          cO2GrossSummary: readIndicator(data.totalCO2Gross, "totalCO2Gross"),
+          cO2ReferenceSummary: readIndicator(
+            data.totalCO2Reference,
+            "totalCO2Reference",
+          ),
+          cO2SummaryValue: readIndicator(data.monetaryValue, "monetaryValue"),
+        });
+      } catch (error) {
+        if (active) {
+          console.error("Erro ao consultar CO₂:", error);
+        }
+      }
     };
 
-    fetchSummaryWater();
-    fetchSummaryEnergy();
-    fetchSummaryCO2();
-  }, [pevKey, startDate, endDate, wasteId]);
+    void fetchSummaryWater();
+    void fetchSummaryEnergy();
+    void fetchSummaryCO2();
 
-  const formatNumber = (value: number) => {
-    return value.toLocaleString("pt-BR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  };
+    return () => {
+      active = false;
+    };
+  }, [pevKey, startDate, endDate, wasteId, canFetch, setReport]);
+
+  const formatNumber = formatIndicator;
 
   return (
     <>
@@ -112,10 +147,10 @@ const BoxesWaterEnergy: FC = (props) => {
           <Typography variant="caption" color="gray"></Typography>
 
           <Typography fontWeight={600} fontSize={14}>
-            Consumo de Energia
+            Energia de produção equivalente
           </Typography>
           <Typography fontWeight={700} fontSize={16}>
-            {formatNumber(summaryEnergy)} MWh
+            {formatNumber(summaryEnergy)} kWh
           </Typography>
         </Box>
       </Paper>
@@ -182,7 +217,7 @@ const BoxesWaterEnergy: FC = (props) => {
             right: 6,
           }}
         >
-          <Tooltip title="Quantidade estimada de emissões de carbono que deixaram de ser lançadas na atmosfera a partir da destinação correta dos resíduos.">
+          <Tooltip title="Estimativa de emissões evitadas baseada nos fatores ambientais dos materiais coletados e nas premissas de recuperação e reciclagem adotadas pela Yby. Não representa uma medição direta das emissões.">
             <IconButton size="small" sx={{ color: "#8A8A8A" }}>
               <InfoOutlinedIcon sx={{ fontSize: 16 }} />
             </IconButton>
@@ -206,7 +241,7 @@ const BoxesWaterEnergy: FC = (props) => {
 
         <Box>
           <Typography fontWeight={600} fontSize={14}>
-            CO₂e Evitado
+            CO₂e evitado estimado
           </Typography>
 
           <Typography fontWeight={700} fontSize={16}>
@@ -236,7 +271,7 @@ const BoxesWaterEnergy: FC = (props) => {
             right: 6,
           }}
         >
-          <Tooltip title="Estimativa monetária do benefício gerado pelo CO₂e evitado, com base no custo social do carbono.">
+          <Tooltip title="Valoração monetária das emissões de referência, calculada com base no custo social do carbono adotado na metodologia. Não representa receita financeira nem crédito de carbono comercializável.">
             <IconButton size="small" sx={{ color: "#8A8A8A" }}>
               <InfoOutlinedIcon sx={{ fontSize: 16 }} />
             </IconButton>
@@ -261,11 +296,11 @@ const BoxesWaterEnergy: FC = (props) => {
 
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="caption" color="text.secondary">
-            Baseado no CO₂e evitado
+            Pelas emissões de referência
           </Typography>
 
           <Typography fontWeight={600} fontSize={13}>
-            Valor climático estimado
+            Valor climático de referência
           </Typography>
 
           <Typography fontWeight={600} fontSize={14}>

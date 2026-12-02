@@ -11,14 +11,17 @@ import {
   YAxis,
 } from "recharts";
 import {
-  type WeightDataType,
   getCollectionsByMonth,
   getDashboardSummary,
+  type WeightDataType,
 } from "../api/dashboard";
 import Loading from "./components/loading";
 import { useDashboardContext } from "./context";
-
+import { formatIndicator, isMonthKey, readIndicator } from "./indicator-utils";
 export interface LineGraphProps {}
+
+const formatMonth = (month: string) =>
+  isMonthKey(month) ? `${month.slice(5)}/${month.slice(0, 4)}` : month;
 
 const LineGraph: FC<LineGraphProps> = () => {
   const {
@@ -26,56 +29,58 @@ const LineGraph: FC<LineGraphProps> = () => {
     endDate,
     selectedPevs,
     waste: wasteId,
+    canFetch,
+    report,
     setReport,
   } = useDashboardContext();
-  const [data, setData] = useState<WeightDataType[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const pevKey = selectedPevs.join("|");
-
-  const getData = async () => {
-    return getCollectionsByMonth({
-      start: startDate,
-      end: endDate,
-      pevId: selectedPevs,
-      wasteId,
-    });
-  };
-
-  const getDataSummary = async () => {
-    return getDashboardSummary({
-      start: startDate,
-      end: endDate,
-      pevId: selectedPevs,
-      wasteId,
-    });
-  };
-
-  const parseMonth = (data: WeightDataType) => {
-    return {
-      ...data,
-      month: moment(data.month).format("MMM"),
-    };
-  };
+  const data = report.weightByMonth;
+  const [error, setError] = useState(false);
+  const loading = canFetch && data === undefined && !error;
 
   useEffect(() => {
-    if (!startDate || !endDate) return;
-
-    (async () => {
+    setError(false);
+    if (!canFetch) return;
+    let active = true;
+    const params = {
+      start: startDate,
+      end: endDate,
+      pevId: selectedPevs,
+      wasteId,
+    };
+    const fetchData = async () => {
       try {
-        setLoading(true);
-        const data = await getData();
-        const formatedData = data.map(parseMonth);
-
-        const dataSummary = await getDataSummary();
-        const summary = dataSummary.data.totalWeight;
-        setData(formatedData);
-        setReport({ weightByMonth: formatedData, weightSummary: summary });
-      } finally {
-        setLoading(false);
+        const [monthlyData, summaryResponse] = await Promise.all([
+          getCollectionsByMonth(params),
+          getDashboardSummary(params),
+        ]);
+        if (!active) return;
+        const formattedData = monthlyData.map((item: WeightDataType) => {
+          if (!isMonthKey(item.month))
+            throw new Error("Mês inválido na série mensal.");
+          return {
+            ...item,
+            totalWeight: readIndicator(item.totalWeight, "totalWeight mensal"),
+          };
+        });
+        setReport({
+          weightByMonth: formattedData,
+          weightSummary: readIndicator(
+            summaryResponse.data.totalWeight,
+            "totalWeight",
+          ),
+        });
+      } catch (error) {
+        if (active) {
+          setError(true);
+          console.error("Erro ao consultar peso:", error);
+        }
       }
-    })();
-  }, [startDate, endDate, pevKey, wasteId]);
+    };
+    void fetchData();
+    return () => {
+      active = false;
+    };
+  }, [startDate, endDate, selectedPevs, wasteId, canFetch, setReport]);
 
   return (
     <Paper
@@ -87,8 +92,20 @@ const LineGraph: FC<LineGraphProps> = () => {
         minHeight: 300,
       }}
     >
-      {loading ? (
+      {!canFetch ? (
+        <Typography color="text.secondary">
+          Selecione filtros válidos para consultar os dados.
+        </Typography>
+      ) : error ? (
+        <Typography color="error">
+          Não foi possível consultar os dados de peso.
+        </Typography>
+      ) : loading ? (
         <Loading message="Carregando dados do Dashboard..." />
+      ) : !data?.length ? (
+        <Typography color="text.secondary">
+          Nenhum dado disponível no período.
+        </Typography>
       ) : (
         <>
           <Typography
@@ -100,10 +117,18 @@ const LineGraph: FC<LineGraphProps> = () => {
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="4 4" vertical={false} />
-              <XAxis dataKey="month" />
-              <YAxis tickFormatter={(value) => `${value}kg`} width={80} />
+              <XAxis
+                dataKey="month"
+                tickFormatter={(value) =>
+                  moment(value, "YYYY-MM").locale("en").format("MMM")
+                }
+              />
+              <YAxis tickFormatter={(value) => `${value} kg`} width={80} />
               <Tooltip
-                formatter={(value: number | undefined) => `${value} kg`}
+                labelFormatter={(label) => formatMonth(String(label))}
+                formatter={(value: number | undefined) =>
+                  `${formatIndicator(value)} kg`
+                }
               />
               <Line
                 type="linear"
