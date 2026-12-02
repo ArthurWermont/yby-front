@@ -18,6 +18,7 @@ const wasteColors = [
   storyColors.gold,
   storyColors.stone,
   storyColors.bark,
+  storyColors.water,
 ];
 
 export function StoryWaste({
@@ -32,9 +33,22 @@ export function StoryWaste({
   const period = formatPeriod(startDate, endDate);
   const context = getContextLabel({ mode, selectedPevNames });
 
-  const orderedData = [...dataResiduos]
-    .sort((a, b) => Number(b.value ?? 0) - Number(a.value ?? 0))
-    .slice(0, 7);
+  const sortedData = [...dataResiduos].sort(
+    (a, b) => Number(b.value ?? 0) - Number(a.value ?? 0),
+  );
+
+  // Exibe as oito categorias atuais. Se houver mais, não omite seus percentuais.
+  const orderedData = sortedData.length <= 8
+    ? sortedData
+    : [
+        ...sortedData.slice(0, 7),
+        {
+          name: "Demais categorias",
+          value: Number(sortedData.slice(7).reduce(
+            (sum, item) => sum + Number(item.value ?? 0), 0,
+          ).toFixed(2)),
+        },
+      ];
 
   return (
     <StoryFrame variant="light">
@@ -90,7 +104,7 @@ export function StoryWaste({
           marginTop: 82,
           display: "flex",
           flexDirection: "column",
-          gap: 34,
+          gap: orderedData.length > 7 ? 22 : 34,
         }}
       >
         {orderedData.map((item, index) => (

@@ -8,8 +8,6 @@ import {
   formatPeriod,
   getContextLabel,
   formatMonthsCount,
-  formatCompactNumber,
-  formatInteger,
 } from "../utils";
 
 export function StoryIndicators({
@@ -92,21 +90,21 @@ export function StoryIndicators({
 
         <StoryMiniCard
           label="Água economizada"
-          value={formatCompactNumber(waterSummary)}
+          value={formatNumber(waterSummary)}
           caption="litros"
           accent={storyColors.water}
         />
 
         <StoryMiniCard
-          label="CO₂e evitado"
-          value={formatInteger(cO2Summary)}
+          label="CO₂e evitado estimado"
+          value={formatNumber(cO2Summary)}
           caption="kg CO₂e"
           accent={storyColors.forest600}
         />
 
         <StoryMiniCard
           label="Árvores poupadas"
-          value={formatInteger(treeSummary)}
+          value={formatNumber(treeSummary)}
           caption="unidades equivalentes"
           accent={storyColors.gold}
         />

@@ -2,12 +2,7 @@ import { Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import { colors, spacing } from "../tokens";
 import type { DashboardReportPdfProps } from "../types";
-import {
-  formatCompactNumber,
-  formatInteger,
-  formatPeriod,
-  getContextLabel,
-} from "../utils";
+import { formatNumber, formatPeriod, getContextLabel } from "../utils";
 
 const styles = StyleSheet.create({
   page: {
@@ -176,6 +171,14 @@ export function ShareableImpactPage({
   cO2Summary,
   treeSummary,
 }: DashboardReportPdfProps) {
+  // Mantém os três valores dentro de suas colunas, sem truncar dígitos.
+  const longestValue = Math.max(
+    formatNumber(weightSummary).length,
+    formatNumber(waterSummary).length,
+    formatNumber(treeSummary).length,
+  );
+  const metricFontSize = Math.min(40, Math.floor(150 / (0.58 * longestValue)));
+
   const period = formatPeriod(startDate, endDate);
 
   const context = getContextLabel({
@@ -198,30 +201,30 @@ export function ShareableImpactPage({
         <Text style={styles.brandSubtitle}>Soluções Sustentáveis</Text>
 
         <Text style={styles.phrase}>
-          Juntos, transformamos coletas em impacto ambiental real.
+          Juntos, transformamos coletas em indicadores de impacto ambiental.
         </Text>
 
         <View style={styles.metricArea}>
           <View style={styles.metricRow}>
             <View style={styles.metricBox}>
-              <Text style={styles.metricValue}>
-                {formatInteger(weightSummary)}
+              <Text style={[styles.metricValue, { fontSize: metricFontSize }]}>
+                {formatNumber(weightSummary)}
               </Text>
               <Text style={styles.metricUnit}>kg de resíduos</Text>
               <Text style={styles.metricLabel}>Peso coletado</Text>
             </View>
 
             <View style={styles.metricBox}>
-              <Text style={styles.metricValue}>
-                {formatCompactNumber(waterSummary)}
+              <Text style={[styles.metricValue, { fontSize: metricFontSize }]}>
+                {formatNumber(waterSummary)}
               </Text>
               <Text style={styles.metricUnit}>litros de água</Text>
               <Text style={styles.metricLabel}>Economizada</Text>
             </View>
 
             <View style={styles.metricBox}>
-              <Text style={styles.metricValue}>
-                {formatInteger(treeSummary)}
+              <Text style={[styles.metricValue, { fontSize: metricFontSize }]}>
+                {formatNumber(treeSummary)}
               </Text>
               <Text style={styles.metricUnit}>árvores equiv.</Text>
               <Text style={styles.metricLabel}>Poupadas</Text>
@@ -230,8 +233,8 @@ export function ShareableImpactPage({
         </View>
 
         <Text style={styles.co2Text}>
-          E {formatInteger(cO2Summary)} kg de CO2e evitados no período — o
-          equivalente a reduzir emissões por meio da reciclagem.
+          E {formatNumber(cO2Summary)} kg de CO2e evitado estimado no período,
+          conforme os fatores e premissas adotados pela YBY.
         </Text>
       </View>
 

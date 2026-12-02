@@ -5,26 +5,21 @@ import { useDashboardContext } from "../context";
 
 const IntervalInput: FC = () => {
   const { startDate, endDate, changeFilters } = useDashboardContext();
+  const invalidInterval = !!startDate && !!endDate && startDate > endDate;
 
   const onChangeStart = (value: string) => {
-    if (!value) return;
-    changeFilters({
-      startDate: value,
-    });
+    changeFilters({ startDate: value });
   };
 
   const onChangeEnd = (value: string) => {
-    if (!value) return;
-    changeFilters({
-      endDate: value,
-    });
+    changeFilters({ endDate: value });
   };
 
   const setMonthCurrent = (e: MouseEvent) => {
     e.preventDefault();
     const start = moment().startOf("month").format("YYYY-MM-DD");
     const now = moment().format("YYYY-MM-DD");
-    if (`${startDate}${endDate}` == `${start}${now}`) return;
+    if (startDate === start && endDate === now) return;
     changeFilters({ startDate: start, endDate: now });
   };
 
@@ -38,6 +33,8 @@ const IntervalInput: FC = () => {
           onChange={(e) => onChangeStart(e.target.value)}
           size="small"
           InputLabelProps={{ shrink: true }}
+          error={!startDate}
+          helperText={!startDate ? "Informe a data inicial." : undefined}
         />
         <TextField
           type="date"
@@ -46,6 +43,14 @@ const IntervalInput: FC = () => {
           onChange={(e) => onChangeEnd(e.target.value)}
           size="small"
           InputLabelProps={{ shrink: true }}
+          error={!endDate || invalidInterval}
+          helperText={
+            !endDate
+              ? "Informe a data final."
+              : invalidInterval
+                ? "A data final deve ser igual ou posterior à inicial."
+                : undefined
+          }
         />
       </Box>
       <a href="#" onClick={setMonthCurrent}>

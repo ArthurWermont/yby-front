@@ -5,6 +5,7 @@ import {
   useContext,
   type PropsWithChildren,
   useState,
+  useCallback,
 } from "react";
 import type {
   WeightDataType,
@@ -15,7 +16,7 @@ import type {
   IByWaste,
 } from "../api/dashboard";
 
-interface DashboardReport {
+export interface DashboardReport {
   weightByMonth?: WeightDataType[];
   waterByMonth?: WaterDataType[];
   energyByMonth?: EnergyDataType[];
@@ -23,8 +24,10 @@ interface DashboardReport {
   treeByMonth?: TreeDataType[];
   weightSummary?: number;
   waterSummary?: number;
-  landFillSpaceSummary?: number;
+  equivalentVolumeSummary?: number;
   cO2Summary?: number;
+  cO2GrossSummary?: number;
+  cO2ReferenceSummary?: number;
   cO2SummaryValue?: number;
   recoveredValueSummary?: number;
   energySummary?: number;
@@ -32,6 +35,7 @@ interface DashboardReport {
   treeSummary?: number;
   dataResiduos?: IByWaste[];
 }
+
 interface IContext {
   mode: "admin" | "client" | "manager";
   pev: string;
@@ -42,8 +46,8 @@ interface IContext {
   wasteName: string;
   startDate: string;
   endDate: string;
+  canFetch: boolean;
   changeFilters: (args: Partial<IState>) => void;
-
   report: DashboardReport;
   setReport: (patch: Partial<DashboardReport>) => void;
   clearReport: () => void;
@@ -51,22 +55,26 @@ interface IContext {
 
 type IState = Omit<
   IContext,
-  "changeFilters" | "mode" | "report" | "setReport" | "clearReport"
+  "changeFilters" | "mode" | "report" | "setReport" | "clearReport" | "canFetch"
 >;
+
+interface DashboardState {
+  filters: IState;
+  report: DashboardReport;
+  revision: number;
+}
 
 const Context = createContext<IContext>({} as IContext);
 
 export const ContextProvider = Context.Provider;
 
-export const useDashboardContext = () => {
-  return useContext(Context);
-};
+export const useDashboardContext = () => useContext(Context);
 
 export const DashboardProvider: FC<
   PropsWithChildren<{ mode: "client" | "admin" | "manager" }>
 > = ({ children, mode }) => {
-  const [filters, setFilters] = useState<IState>(() => {
-    return {
+  const [state, setState] = useState<DashboardState>(() => ({
+    filters: {
       pev: "",
       pevName: "",
       selectedPevs: [],
@@ -75,34 +83,58 @@ export const DashboardProvider: FC<
       wasteName: "",
       startDate: moment().subtract(6, "months").format("YYYY-MM-DD"),
       endDate: moment().format("YYYY-MM-DD"),
-    };
-  });
+    },
+    report: {},
+    revision: 0,
+  }));
 
-  const changeFilters = (args: Partial<IState>) => {
-    setFilters({ ...filters, ...args });
-    clearReport();
-  };
+  const { filters, report, revision } = state;
 
-  const [report, setReportstate] = useState<DashboardReport>({});
+  // Proteção de consulta no frontend; não substitui autorização no backend.
+  const canFetch =
+    moment(filters.startDate, "YYYY-MM-DD", true).isValid() &&
+    moment(filters.endDate, "YYYY-MM-DD", true).isValid() &&
+    filters.startDate <= filters.endDate &&
+    (mode === "admin" || filters.selectedPevs.length > 0);
 
-  const setReport = (patch: Partial<DashboardReport>) => {
-    setReportstate((prev) => ({ ...prev, ...patch }));
-  };
+  const changeFilters = useCallback((args: Partial<IState>) => {
+    setState((prev) => {
+      const nextFilters = { ...prev.filters, ...args };
+      if (JSON.stringify(prev.filters) === JSON.stringify(nextFilters)) {
+        return prev;
+      }
+      return {
+        filters: nextFilters,
+        report: {},
+        revision: prev.revision + 1,
+      };
+    });
+  }, []);
 
-  const clearReport = () => setReportstate({});
+  const setReport = useCallback(
+    (patch: Partial<DashboardReport>) => {
+      setState((prev) => {
+        if (prev.revision !== revision) return prev;
+        return { ...prev, report: { ...prev.report, ...patch } };
+      });
+    },
+    [revision],
+  );
+
+  const clearReport = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      report: {},
+      revision: prev.revision + 1,
+    }));
+  }, []);
 
   return (
     <ContextProvider
       value={{
         mode,
-        pev: filters.pev,
-        pevName: filters.pevName,
-        selectedPevs: filters.selectedPevs,
-        selectedPevNames: filters.selectedPevNames,
-        waste: filters.waste,
-        wasteName: filters.wasteName,
-        startDate: filters.startDate,
-        endDate: filters.endDate,
+        ...filters,
+        canFetch,
         changeFilters,
         report,
         setReport,

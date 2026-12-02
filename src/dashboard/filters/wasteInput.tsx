@@ -15,33 +15,34 @@ const WasteInput: FC = () => {
   const [options, setOptions] = useState<IOptions[]>([]);
   const { waste, changeFilters } = useDashboardContext();
 
-  const fetchOptionsResiduos = async () => {
-    // Simulação de opções de resíduos
-    try {
-      const response = await getWastes();
-      if (response && response.data) {
+  useEffect(() => {
+    let active = true;
+
+    const fetchOptionsResiduos = async () => {
+      try {
+        const response = await getWastes();
+        if (!active || !response?.data) return;
+
+        // Os IDs são obtidos do ambiente atual, não de uma lista fixa.
         const residuos = response.data.map((waste: any) => ({
           label: waste.name,
-          value: waste.id,
+          value: String(waste.id),
         }));
         setOptions(residuos);
+      } catch (error) {
+        if (active) console.error("Erro ao buscar opções de resíduos:", error);
       }
-    } catch (error) {
-      console.error("Erro ao buscar opções de resíduos:", error);
-    }
-  };
+    };
 
-  useEffect(() => {
-    fetchOptionsResiduos();
+    void fetchOptionsResiduos();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const onChange = (value: string) => {
-    const wasteName = options.find((o) => o.value == value)?.label;
-
-    changeFilters({
-      waste: value,
-      wasteName,
-    });
+    const wasteName = options.find((o) => o.value === value)?.label || "";
+    changeFilters({ waste: value, wasteName });
   };
 
   return (
@@ -67,7 +68,7 @@ const WasteInput: FC = () => {
           ) : null
         }
       >
-        {options.map((option: any) => (
+        {options.map((option) => (
           <MenuItem key={option.value} value={option.value}>
             {option.label}
           </MenuItem>

@@ -3,8 +3,7 @@ import { StoryFrame } from "../components/StoryFrame";
 import { storyColors, storyFonts } from "../tokens";
 import type { InstagramReportProps } from "../types";
 import {
-  formatCompactNumber,
-  formatInteger,
+  formatNumber,
   formatPeriod,
   getContextLabel,
 } from "../utils";
@@ -127,9 +126,9 @@ export function StoryImpact({
         }}
       >
         {[
-          [formatInteger(weightSummary), "kg de resíduos", "Peso coletado"],
-          [formatCompactNumber(waterSummary), "litros de água", "Economizada"],
-          [formatInteger(treeSummary), "árvores equiv.", "Poupadas"],
+          [formatNumber(weightSummary), "kg de resíduos", "Peso coletado"],
+          [formatNumber(waterSummary), "litros de água", "Economizada"],
+          [formatNumber(treeSummary), "árvores equiv.", "Poupadas"],
         ].map(([value, unit, label]) => (
           <div key={label} style={{ textAlign: "center" }}>
             <div
@@ -182,8 +181,8 @@ export function StoryImpact({
           color: storyColors.beige100,
         }}
       >
-        E {formatInteger(cO2Summary)} kg de CO₂e evitados no período — impacto
-        climático positivo gerado por meio da reciclagem.
+        E {formatNumber(cO2Summary)} kg de CO₂e evitado estimado no período, conforme os
+        fatores e premissas adotados pela YBY.
       </div>
 
       <StoryFooter

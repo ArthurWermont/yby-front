@@ -4,13 +4,7 @@ import { StoryMetric } from "../components/StoryMetric";
 import { StoryMiniCard } from "../components/StoryMiniCard";
 import { storyColors, storyFonts } from "../tokens";
 import type { InstagramReportProps } from "../types";
-import {
-  formatCompactNumber,
-  formatInteger,
-  formatNumber,
-  formatPeriod,
-  getContextLabel,
-} from "../utils";
+import { formatNumber, formatPeriod, getContextLabel } from "../utils";
 
 export function StoryCover({
   mode,
@@ -125,7 +119,7 @@ export function StoryCover({
           label="Resíduos coletados no período"
           value={formatNumber(weightSummary)}
           unit="kg"
-          caption="Material recuperado e desviado do aterro sanitário por meio das coletas realizadas com a YBY Soluções Sustentáveis."
+          caption="Resíduos registrados nas coletas realizadas com a YBY Soluções Sustentáveis."
         />
       </div>
 
@@ -143,15 +137,15 @@ export function StoryCover({
         <StoryMiniCard
           dark
           label="Água economizada"
-          value={formatCompactNumber(waterSummary)}
+          value={formatNumber(waterSummary)}
           caption="litros"
           accent={storyColors.darkBorder}
         />
 
         <StoryMiniCard
           dark
-          label="CO₂e evitado"
-          value={formatInteger(cO2Summary)}
+          label="CO₂e evitado estimado"
+          value={formatNumber(cO2Summary)}
           caption="kg CO₂e"
           accent={storyColors.darkBorder}
         />
@@ -159,7 +153,7 @@ export function StoryCover({
         <StoryMiniCard
           dark
           label="Árvores poupadas"
-          value={formatInteger(treeSummary)}
+          value={formatNumber(treeSummary)}
           caption="unidades equivalentes"
           accent={storyColors.darkBorder}
         />
