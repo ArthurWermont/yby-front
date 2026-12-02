@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: yby-front-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -11,57 +16,48 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Save repository as zip
+      - name: Build Docker image
         run: |
-          zip -r yby-front-app.zip .
+          docker build -t yby-front-app:${{ github.sha }} .
 
-      - name: Clean up
-        uses: appleboy/ssh-action@master
+      - name: Save Docker image
+        run: |
+          docker save yby-front-app:${{ github.sha }} | gzip > yby-front-app.tar.gz
+
+      - name: Copy Docker image to EC2
+        uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_PRIVATE_KEY }}
-          script: |
-            rm -rf /home/ubuntu/yby-front-app.zip
-            rm -rf /home/ubuntu/yby-front-app
-
-      - name: Copy to EC2
-        uses: appleboy/scp-action@master
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_PRIVATE_KEY }}
-          source: "yby-front-app.zip"
+          source: "yby-front-app.tar.gz"
           target: "/home/ubuntu"
+          overwrite: true
 
-      - name: SSH into EC2 and run Docker
-        uses: appleboy/ssh-action@master
+      - name: Deploy Docker image on EC2
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_PRIVATE_KEY }}
           script: |
-            sudo apt-get update -y
-            sudo apt-get install -y unzip 
-            sudo apt-get install -y docker
-            sudo usermod -aG docker $USER
-            sudo systemctl start docker
-            sudo systemctl enable docker
+            set -e
 
-            if [ -d "/home/ubuntu/yby-front-app" ]; then
-              sudo rm -rf /home/ubuntu/yby-front-app
+            sudo docker load -i /home/ubuntu/yby-front-app.tar.gz
+
+            if sudo docker container inspect yby-front >/dev/null 2>&1; then
+              sudo docker stop yby-front
+              sudo docker rm yby-front
             fi
-            unzip /home/ubuntu/yby-front-app.zip -d /home/ubuntu/yby-front-app
-            cd /home/ubuntu/yby-front-app
 
-            sudo docker ps -q | xargs -r sudo docker stop
-            sudo docker rm $(sudo docker ps -aq)
-            sudo docker rmi $(sudo docker images -q)
-            sudo docker volume prune -f
-            sudo docker network prune -f
-            sudo docker system prune -a --volumes -f
+            sudo docker run -d \
+              --name yby-front \
+              --restart unless-stopped \
+              -p 80:80 \
+              yby-front-app:${{ github.sha }}
 
-            sudo docker build -t yby-front-app .
-            sudo docker run -d -p 80:80 yby-front-app
+            sudo docker ps
+
+            rm -f /home/ubuntu/yby-front-app.tar.gz
