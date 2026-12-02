@@ -135,33 +135,52 @@ class ReportService extends BaseService {
         return data;
       }
 
-      const itemsQueryString = qs.stringify(
-        {
-          filters: {
-            parent_collection_id: {
-              $in: collectionIds,
+      const items: any[] = [];
+      let currentPage = 1;
+      let totalPages = 1;
+
+      do {
+        const itemsQueryString = qs.stringify(
+          {
+            filters: {
+              parent_collection_id: {
+                $in: collectionIds,
+              },
             },
+            populate: {
+              colector: true,
+            },
+            pagination: {
+              page: currentPage,
+              pageSize: 100,
+              withCount: true,
+            },
+            sort: ["order:asc", "id:asc"],
           },
-          populate: {
-            colector: true,
+          {
+            encodeValuesOnly: true,
+            arrayFormat: "indices",
           },
-          pagination: {
-            page: 1,
-            pageSize: 1000,
-          },
-          sort: ["order:asc"],
-        },
-        {
-          encodeValuesOnly: true,
-          arrayFormat: "indices",
-        },
-      );
+        );
 
-      const itemsResponse = await this.api.get(
-        `/collection-items?${itemsQueryString}`,
-      );
+        const itemsResponse = await this.api.get(
+          `/collection-items?${itemsQueryString}`,
+        );
 
-      const items = itemsResponse.data?.data || [];
+        const pageItems = itemsResponse.data?.data || [];
+        const pagination = itemsResponse.data?.meta?.pagination;
+
+        if (!pagination || !Number.isInteger(Number(pagination.pageCount))) {
+          throw new Error(
+            "Não foi possível verificar a paginação dos collection-items.",
+          );
+        }
+
+        items.push(...pageItems);
+
+        totalPages = Number(pagination.pageCount);
+        currentPage++;
+      } while (currentPage <= totalPages);
 
       const itemsByCollectionId = items.reduce((acc: any, item: any) => {
         const parentId = Number(item.parent_collection_id);
