@@ -1,9 +1,9 @@
-FROM node:20.15.1-alpine3.20 as build-stage
+FROM node:22-alpine AS build-stage
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
-RUN npm run build 
+RUN NODE_OPTIONS="--max-old-space-size=4096" npm run build
  
 FROM nginx:1.22.1-alpine as prod-stage
 
